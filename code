@@ -1,0 +1,350 @@
+
+# ============================================================
+# CODEALPHA DATA VISUALIZATION INTERNSHIP
+# PROJECT: SPOTIFY MUSIC ANALYSIS
+# ============================================================
+
+# 1. IMPORT LIBRARIES
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import os
+import io
+
+from google.colab import files
+
+sns.set_theme(style="whitegrid")
+
+print("All libraries imported successfully!")
+
+
+# 2. UPLOAD AND LOAD DATASET
+
+print("Please upload your Spotify dataset ZIP file.")
+
+uploaded = files.upload()
+filename = next(iter(uploaded))
+
+df = pd.read_csv(
+    io.BytesIO(uploaded[filename]),
+    compression='zip'
+)
+
+print("\nDataset loaded successfully!")
+print("Dataset Shape:", df.shape)
+
+display(df.head())
+
+
+# 3. DATASET INFORMATION
+
+print("\nDataset Information:")
+df.info()
+
+print("\nColumn Names:")
+print(df.columns.tolist())
+
+print("\nMissing Values:")
+print(df.isnull().sum())
+
+print("\nStatistical Summary:")
+display(df.describe())
+
+
+# 4. DATA CLEANING
+
+# Remove duplicate records
+df = df.drop_duplicates()
+
+# Remove rows with missing important values
+important_columns = [
+    'track_name',
+    'artists',
+    'track_genre',
+    'popularity'
+]
+
+df = df.dropna(subset=important_columns)
+
+# Convert duration from milliseconds to minutes
+df['duration_min'] = df['duration_ms'] / 60000
+
+# Numeric columns for analysis
+numeric_columns = [
+    'popularity',
+    'danceability',
+    'energy',
+    'valence',
+    'tempo',
+    'acousticness',
+    'loudness',
+    'speechiness',
+    'instrumentalness',
+    'liveness'
+]
+
+print("\nData cleaning completed!")
+print("Final dataset shape:", df.shape)
+
+
+# 5. CREATE OUTPUT FOLDER
+
+os.makedirs("spotify_visualizations", exist_ok=True)
+
+
+# 6. TOP 10 GENRES BY AVERAGE POPULARITY
+
+genre_popularity = (
+    df.groupby('track_genre')['popularity']
+    .mean()
+    .sort_values(ascending=False)
+    .head(10)
+)
+
+plt.figure(figsize=(12, 6))
+
+sns.barplot(
+    x=genre_popularity.values,
+    y=genre_popularity.index
+)
+
+plt.title("Top 10 Genres by Average Popularity")
+plt.xlabel("Average Popularity")
+plt.ylabel("Music Genre")
+
+plt.savefig(
+    "spotify_visualizations/genre_popularity.png",
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 7. DISTRIBUTION OF TRACK POPULARITY
+
+plt.figure(figsize=(10, 5))
+
+sns.histplot(
+    df['popularity'],
+    bins=30,
+    kde=True
+)
+
+plt.title("Distribution of Spotify Track Popularity")
+plt.xlabel("Popularity Score")
+plt.ylabel("Number of Tracks")
+
+plt.savefig(
+    "spotify_visualizations/popularity_distribution.png",
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 8. DANCEABILITY VS ENERGY
+
+sample_df = df.sample(
+    n=min(5000, len(df)),
+    random_state=42
+)
+
+plt.figure(figsize=(10, 6))
+
+sns.scatterplot(
+    data=sample_df,
+    x='danceability',
+    y='energy',
+    hue='popularity',
+    palette='viridis',
+    alpha=0.6
+)
+
+plt.title("Danceability vs Energy")
+plt.xlabel("Danceability")
+plt.ylabel("Energy")
+
+plt.savefig(
+    "spotify_visualizations/danceability_energy.png",
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 9. DISTRIBUTION OF MUSIC ENERGY
+
+plt.figure(figsize=(10, 5))
+
+sns.histplot(
+    df['energy'],
+    bins=30,
+    kde=True
+)
+
+plt.title("Distribution of Music Energy")
+plt.xlabel("Energy Level")
+plt.ylabel("Number of Tracks")
+
+plt.savefig(
+    "spotify_visualizations/energy_distribution.png",
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 10. AVERAGE POPULARITY BY EXPLICIT CONTENT
+
+explicit_popularity = (
+    df.groupby('explicit')['popularity'].mean()
+)
+
+plt.figure(figsize=(8, 5))
+
+sns.barplot(
+    x=explicit_popularity.index.astype(str),
+    y=explicit_popularity.values
+)
+
+plt.title("Average Popularity by Explicit Content")
+plt.xlabel("Explicit Content (False / True)")
+plt.ylabel("Average Popularity")
+
+plt.savefig(
+    "spotify_visualizations/explicit_popularity.png",
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 11. CORRELATION HEATMAP
+
+features = [
+    'popularity',
+    'danceability',
+    'energy',
+    'valence',
+    'tempo',
+    'acousticness',
+    'loudness',
+    'speechiness'
+]
+
+correlation = df[features].corr()
+
+plt.figure(figsize=(12, 8))
+
+sns.heatmap(
+    correlation,
+    annot=True,
+    cmap='coolwarm',
+    fmt='.2f'
+)
+
+plt.title("Correlation Between Spotify Audio Features")
+
+plt.savefig(
+    "spotify_visualizations/correlation_heatmap.png",
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 12. TOP 10 ARTISTS BY NUMBER OF TRACKS
+
+artist_counts = (
+    df['artists']
+    .str.split(';')
+    .explode()
+    .str.strip()
+    .value_counts()
+    .head(10)
+)
+
+plt.figure(figsize=(12, 6))
+
+sns.barplot(
+    x=artist_counts.values,
+    y=artist_counts.index
+)
+
+plt.title("Top 10 Artists by Number of Tracks")
+plt.xlabel("Number of Tracks")
+plt.ylabel("Artist")
+
+plt.savefig(
+    "spotify_visualizations/top_artists.png",
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 13. DISTRIBUTION OF TRACK DURATION
+
+plt.figure(figsize=(10, 5))
+
+sns.histplot(
+    df['duration_min'],
+    bins=40,
+    kde=True
+)
+
+plt.title("Distribution of Spotify Track Duration")
+plt.xlabel("Duration (Minutes)")
+plt.ylabel("Number of Tracks")
+
+plt.xlim(
+    0,
+    df['duration_min'].quantile(0.99)
+)
+
+plt.savefig(
+    "spotify_visualizations/duration_distribution.png",
+    bbox_inches="tight"
+)
+
+plt.show()
+
+
+# 14. FINAL ANALYSIS SUMMARY
+
+print("\n========== SPOTIFY MUSIC ANALYSIS ==========")
+
+print("\n1. Total Tracks:", len(df))
+
+print("\n2. Total Genres:",
+      df['track_genre'].nunique())
+
+print("\n3. Average Popularity:",
+      round(df['popularity'].mean(), 2))
+
+print("\n4. Average Danceability:",
+      round(df['danceability'].mean(), 2))
+
+print("\n5. Average Energy:",
+      round(df['energy'].mean(), 2))
+
+print("\n6. Average Valence:",
+      round(df['valence'].mean(), 2))
+
+print("\n7. Average Tempo:",
+      round(df['tempo'].mean(), 2))
+
+print("\n8. Average Track Duration:",
+      round(df['duration_min'].mean(), 2), "minutes")
+
+print("\n9. Most Popular Genre:",
+      genre_popularity.index[0])
+
+print("\n10. Top Artist by Track Count:",
+      artist_counts.index[0])
+
+print("\n============================================")
+print("SPOTIFY MUSIC ANALYSIS COMPLETED SUCCESSFULLY!")
+print("All visualizations saved in spotify_visualizations folder.")
